@@ -14,7 +14,7 @@ import type { ErrorType } from "../types/error.types.js";
  * ```ts
  * const result = schema.safeParse(input);
  * if (!result.success) {
- *   fail({ statusCode: 400, message: "Validation error", errors: parseZodError(result.error) });
+ *   throw new BadRequestException("Validation error", parseZodError(result.error));
  * }
  * ```
  */

@@ -21,8 +21,10 @@ export type ApiErrorInput = {
  *
  * @example
  * ```ts
- * throw new ApiError({ statusCode: 404, message: "User not found" });
+ * throw new ApiError({ statusCode: 422, message: "Event is already full" });
  * ```
+ *
+ * Prefer a named exception from `exceptions.ts` when one fits.
  */
 export class ApiError extends Error {
   /** HTTP status this error maps to. */
@@ -35,14 +37,14 @@ export class ApiError extends Error {
   constructor({ statusCode, message, errors }: ApiErrorInput) {
     super(message);
 
-    // Without this the name is inherited as "Error", which is what shows up in logs.
-    this.name = "ApiError";
+    // The name of the class actually thrown, e.g. "NotFoundException", for the logs.
+    this.name = new.target.name;
     this.statusCode = statusCode;
     this.errors = errors;
 
     // Drops the constructor frame so the top of the stack is the line that actually failed.
     // Optional-called because it is a V8 extension and absent on other runtimes.
-    Error.captureStackTrace?.(this, ApiError);
+    Error.captureStackTrace?.(this, new.target);
   }
 
   /** Whether a caught value is an error the application threw on purpose. */

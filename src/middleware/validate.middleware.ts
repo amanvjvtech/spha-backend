@@ -1,7 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { ZodType } from "zod";
-import { fail } from "../utils/fail.js";
-import { HTTP_STATUS } from "../utils/http.status.js";
+import { BadRequestException } from "../utils/exceptions.js";
 import { parseZodError } from "../utils/parse.zod.error.js";
 
 /** Which part of the request to validate. */
@@ -29,11 +28,10 @@ export const validate =
     const result = schema.safeParse(req[target]);
 
     if (!result.success) {
-      fail({
-        statusCode: HTTP_STATUS.BAD_REQUEST,
-        message: "Validation error",
-        errors: parseZodError(result.error),
-      });
+      throw new BadRequestException(
+        "Validation error",
+        parseZodError(result.error),
+      );
     }
 
     // Not a plain assignment: under Express 5 `req.query` is a getter with no setter, so

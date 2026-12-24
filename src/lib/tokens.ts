@@ -7,8 +7,7 @@ import {
   RefreshTokenPayloadSchema,
 } from "../types/token.schema.js";
 import type { AuthenticatedUser } from "../types/user.js";
-import { fail } from "../utils/fail.js";
-import { HTTP_STATUS } from "../utils/http.status.js";
+import { UnauthorizedException } from "../utils/exceptions.js";
 
 /** Pinned on verify too, so a token cannot choose its own algorithm. */
 const JWT_ALGORITHM = "HS256";
@@ -32,7 +31,7 @@ const verifyToken = <T>(
       jwt.verify(token, secret, { algorithms: [JWT_ALGORITHM] }),
     );
   } catch {
-    return fail({ statusCode: HTTP_STATUS.UNAUTHORIZED, message });
+    throw new UnauthorizedException(message);
   }
 };
 

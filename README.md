@@ -33,7 +33,7 @@ src/
   modules/              one folder per module: auth, event, health
   routes/route.ts       mounts each module, one line each
   middleware/           requireAuth, requireRole, validate, errorHandler
-  utils/                ApiResponse, ApiError, fail(), asyncHandler, HTTP_STATUS, getClientInfo
+  utils/                ApiResponse, ApiError, named exceptions, asyncHandler, HTTP_STATUS, getClientInfo
   lib/                  Prisma client, access and refresh tokens, cookie options
   logger/               Winston logger
   config/               validated environment
@@ -101,9 +101,7 @@ create = asyncHandler(async (req: Request, res: Response) => {
 });
 
 // services/event.service.ts
-if (!event) {
-  fail({ statusCode: HTTP_STATUS.NOT_FOUND, message: "Event not found" });
-}
+if (!event) throw new NotFoundException("Event not found");
 ```
 
 Local imports end in `.js` even though the files are `.ts`.
@@ -149,6 +147,25 @@ npx tsx -e 'import("./src/lib/tokens.ts").then(({ accessTokens }) => console.log
 ```
 
 `data`, `meta` and `errors` are left out when there is nothing to send. In development, errors also include `stack`.
+
+## Errors
+
+Throw an exception from any layer. The error middleware turns it into the response above, so controllers need no `try`/`catch`.
+
+| Exception from `src/utils/exceptions.ts` | Status |
+| ---------------------------------------- | ------ |
+| `BadRequestException`                    | 400    |
+| `UnauthorizedException`                  | 401    |
+| `ForbiddenException`                     | 403    |
+| `NotFoundException`                      | 404    |
+| `ConflictException`                      | 409    |
+| `TooManyRequestsException`               | 429    |
+| `ServiceUnavailableException`            | 503    |
+
+- The message goes to the client, so keep internal details out of it.
+- For any other status, use `throw new ApiError({ statusCode, message })`.
+- Two Prisma errors are handled for you: a duplicate value becomes a 409, and updating or deleting a missing record becomes a 404. Throw your own exception when the client needs a clearer message, such as "Email already registered".
+- Any other error becomes a 500. Outside development its real message appears only in the logs.
 
 ## Connecting AWS RDS
 
