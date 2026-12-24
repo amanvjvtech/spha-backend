@@ -1,6 +1,8 @@
 import { logger } from "../../../logger/logger.js";
-import { fail } from "../../../utils/fail.js";
-import { HTTP_STATUS } from "../../../utils/http.status.js";
+import {
+  NotFoundException,
+  ServiceUnavailableException,
+} from "../../../utils/exceptions.js";
 import {
   toDatabaseCheckResponse,
   type DatabaseCheckResponse,
@@ -17,7 +19,7 @@ export class HealthService {
   }
 
   async ready(): Promise<HealthResponse> {
-    await this.healthRepository.ping().catch(this.failUnreachable);
+    await this.healthRepository.ping().catch(this.throwUnreachable);
 
     return { status: "ok" };
   }
@@ -26,24 +28,18 @@ export class HealthService {
   async databaseCheck(): Promise<DatabaseCheckResponse> {
     const row = await this.healthRepository
       .findDatabaseCheck()
-      .catch(this.failUnreachable);
+      .catch(this.throwUnreachable);
 
     if (!row) {
-      return fail({
-        statusCode: HTTP_STATUS.NOT_FOUND,
-        message: "Database check row not found",
-      });
+      throw new NotFoundException("Database check row not found");
     }
 
     return toDatabaseCheckResponse(row);
   }
 
-  private failUnreachable = (error: unknown): never => {
+  private throwUnreachable = (error: unknown): never => {
     logger.error(`Database check failed: ${String(error)}`);
 
-    return fail({
-      statusCode: HTTP_STATUS.SERVICE_UNAVAILABLE,
-      message: "Database is not working",
-    });
+    throw new ServiceUnavailableException("Database is not working");
   };
 }

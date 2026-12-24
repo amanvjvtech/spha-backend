@@ -6,8 +6,7 @@ import { envConfig } from "./config/env.config.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import healthRouter from "./modules/health/routes/health.route.js";
 import router from "./routes/route.js";
-import { ApiError } from "./utils/api.error.js";
-import { HTTP_STATUS } from "./utils/http.status.js";
+import { NotFoundException } from "./utils/exceptions.js";
 
 /** The configured express app. It does not listen, so tests can import it directly. */
 export const app = express();
@@ -22,10 +21,7 @@ app.use("/health", healthRouter);
 app.use("/api", router);
 
 app.use(() => {
-  throw new ApiError({
-    statusCode: HTTP_STATUS.NOT_FOUND,
-    message: "Api Not Found",
-  });
+  throw new NotFoundException("Api Not Found");
 });
 
 // Must stay last.

@@ -3,8 +3,10 @@ import { accessTokens } from "../lib/tokens.js";
 import { logger } from "../logger/logger.js";
 import type { Role } from "../types/role.js";
 import type { AuthenticatedUser } from "../types/user.js";
-import { fail } from "../utils/fail.js";
-import { HTTP_STATUS } from "../utils/http.status.js";
+import {
+  ForbiddenException,
+  UnauthorizedException,
+} from "../utils/exceptions.js";
 
 /** Returns the token from `Authorization: Bearer <token>`, or null for anything else. */
 const getBearerToken = (header: string | undefined): string | null => {
@@ -36,10 +38,7 @@ export const requireAuth = (
   const token = getBearerToken(req.get("authorization"));
 
   if (!token) {
-    return fail({
-      statusCode: HTTP_STATUS.UNAUTHORIZED,
-      message: "Authentication required",
-    });
+    throw new UnauthorizedException();
   }
 
   req.user = accessTokens.verify(token).data;
@@ -54,10 +53,7 @@ export const requireAuth = (
 export const getAuthUser = (req: Request): AuthenticatedUser => {
   if (!req.user) {
     logger.error("getAuthUser() was called on a route without requireAuth");
-    return fail({
-      statusCode: HTTP_STATUS.UNAUTHORIZED,
-      message: "Authentication required",
-    });
+    throw new UnauthorizedException();
   }
 
   return req.user;
@@ -72,10 +68,7 @@ export const requireRole =
   (...allowed: Role[]) =>
   (req: Request, _res: Response, next: NextFunction) => {
     if (!allowed.includes(getAuthUser(req).role)) {
-      fail({
-        statusCode: HTTP_STATUS.FORBIDDEN,
-        message: "Insufficient permissions",
-      });
+      throw new ForbiddenException();
     }
 
     next();

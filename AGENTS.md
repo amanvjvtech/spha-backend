@@ -12,7 +12,7 @@ SPHA backend: Express 5, TypeScript, Prisma, PostgreSQL. Read `README.md` before
 
 ## Use what exists
 
-- Responses: `ApiResponse.success`. Errors: `fail({ statusCode, message })`. Async handlers: `asyncHandler`.
+- Responses: `ApiResponse.success`. Errors: `throw new NotFoundException("...")` and the other classes in `src/utils/exceptions.ts`; `ApiError` only for a status not listed there. Async handlers: `asyncHandler`.
 - Protected routes: `requireAuth`, `requireRole`, `getAuthUser` from `src/middleware/auth.middleware.ts`.
 - Logging: `logger`, never `console`. Settings: `envConfig`, never `process.env`.
 

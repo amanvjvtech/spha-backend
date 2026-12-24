@@ -11,10 +11,12 @@ import {
   requireAuth,
   requireRole,
 } from "./middleware/auth.middleware.js";
+import { Prisma } from "./generated/prisma/client.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { validate } from "./middleware/validate.middleware.js";
 import ApiResponse from "./utils/api.response.js";
 import { asyncHandler } from "./utils/async.handler.js";
+import { ConflictException } from "./utils/exceptions.js";
 
 /** A small app using the real middleware, for behaviour no real route exercises yet. */
 const probe = express();
@@ -32,6 +34,15 @@ probe.get(
     throw new Error("secret_table does not exist");
   }),
 );
+probe.get("/conflict", () => {
+  throw new ConflictException("Email already registered");
+});
+probe.get("/prisma/:code", (req) => {
+  throw new Prisma.PrismaClientKnownRequestError("column secret_column", {
+    code: req.params.code,
+    clientVersion: "test",
+  });
+});
 probe.get("/me", requireAuth, (req, res) => {
   ApiResponse.success({ res, message: "ok", data: getAuthUser(req) });
 });
@@ -133,6 +144,26 @@ test("an unexpected error does not leak its message", async () => {
   const { status, body } = await get(`${probeUrl}/crash`);
   assert.equal(status, 500);
   assert.equal(body.message, "Internal server error");
+});
+
+test("a named exception sets the status and message", async () => {
+  const { status, body } = await get(`${probeUrl}/conflict`);
+  assert.equal(status, 409);
+  assert.equal(body.message, "Email already registered");
+});
+
+test("Prisma errors become safe responses", async () => {
+  const duplicate = await get(`${probeUrl}/prisma/P2002`);
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.message, "Record already exists");
+
+  const missing = await get(`${probeUrl}/prisma/P2025`);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.body.message, "Record not found");
+
+  const other = await get(`${probeUrl}/prisma/P2022`);
+  assert.equal(other.status, 500);
+  assert.equal(other.body.message, "Internal server error");
 });
 
 test("requireAuth and requireRole guard routes", async () => {
