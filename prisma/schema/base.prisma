@@ -1,0 +1,10 @@
+// Shared generator and datasource. Models live in one file per module, next to this one.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

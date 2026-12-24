@@ -1,0 +1,6 @@
+// Test table read by GET /health/database-check. Its one row is added by the migration.
+model DatabaseCheck {
+  id        Int      @id @default(autoincrement())
+  message   String
+  createdAt DateTime @default(now())
+}
